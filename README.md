@@ -21,11 +21,15 @@
 
 ---
 
-## Repository Summary
+## At A Glance
 
-- **Scope.** When should an agent rely on an explicit agentic world model rather than a parametric prior during planning?
-- **Method.** The repository evaluates hybrid planning regimes that separate task success from world-model faithfulness.
-- **Contents.** Synthetic tasks, probing policies, oracle checks, rollout metrics, and scripts for reproducing the experiment grids.
+| Artifact review question | Entry point |
+| --- | --- |
+| Research question | When should an agent rely on an explicit agentic world model rather than a parametric prior during planning? |
+| Core method | The repository evaluates hybrid planning regimes that separate task success from world-model faithfulness. |
+| Included artifacts | Synthetic tasks, probing policies, oracle checks, rollout metrics, and scripts for reproducing the experiment grids. |
+| Fast validation | `bash examples/smoke_test.sh` |
+| Paper-scale reproduction | `bash examples/reproduce_main.sh` for the registered experiment grid. |
 
 ## Overview
 
