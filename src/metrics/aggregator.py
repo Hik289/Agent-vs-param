@@ -1,4 +1,3 @@
-"""Aggregator: 多 episode 汇总到 table。"""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -7,10 +6,6 @@ from typing import Any, Dict, List
 
 
 def aggregate_episodes(records: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """按 (env, method, stress) 分组聚合。
-
-    records: List[{env, method, model, stress_label, episode_metrics: {...}}]
-    """
     groups: Dict[tuple, List[Dict[str, Any]]] = defaultdict(list)
     for r in records:
         key = (r["env"], r["method"], r["stress_label"], r.get("model", ""))
@@ -18,7 +13,6 @@ def aggregate_episodes(records: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any
 
     out: Dict[str, Dict[str, Any]] = {}
     no_probe_collapse: Dict[tuple, float] = {}
-    # 第一遍: 找 no_probe baseline
     for (env, method, stress, model), eps in groups.items():
         if method == "no_probe":
             avg = _mean_collapse(eps)
@@ -71,7 +65,6 @@ def _aggregate(eps: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def write_pilot_table(agg: Dict[str, Dict[str, Any]], out_path: str | Path) -> None:
-    """生成 markdown 表格。"""
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     cols = ["env", "method", "stress", "n_episodes",

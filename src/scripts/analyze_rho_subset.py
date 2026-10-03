@@ -1,14 +1,3 @@
-"""ANALYSIS 阶段 ρ̂ 子集分析 scaffold。
-
-对 step records 按 belief table 大小分桶, 分别算 ρ-Δ 关联:
-- single-belief subset: 1 个 belief, 只能跨 step Pearson (退化)
-- multi-belief subset (≥2 belief): within-step Spearman (Theorem 1 完整 regime)
-- by belief.type subset: 同 type 内的 ρ-Δ 关联
-
-输出:
-- analysis/rho_subset_analysis.json
-- analysis/rho_subset_table.md
-"""
 from __future__ import annotations
 
 import json
@@ -60,7 +49,6 @@ def spearman(pairs):
 
 
 def within_step_spearman(records):
-    """对每 step (≥2 belief) 算 ρ-Δ rank corr, 然后跨 step 平均。"""
     step_corrs = []
     for r in records:
         rho_list = r.get("probe_score_per_belief") or []
@@ -127,7 +115,6 @@ def analyze(step_path: Path, out_dir: Path) -> Dict[str, Any]:
         }
     (out_dir / "rho_subset_analysis.json").write_text(
         json.dumps(out, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    # Markdown table
     lines = ["| Subset | Pearson r | Spearman ρ | N |", "|---|---:|---:|---:|"]
     sb = out["single_belief"]
     lines.append(f"| single_belief (cross-step) | {sb['pearson'][0]:.3f} | {sb['spearman']:.3f} | {sb['n']} |")

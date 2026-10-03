@@ -1,14 +1,3 @@
-"""Oracle-Task-Weighted: 改进的 Oracle baseline (REVISION P0 Cell B).
-
-REVISION 背景: 3 reviewer 一致质疑原 Oracle 用 uniform utility gold-mismatch argmax,
-导致 Oracle UPR=0%, Judge > Oracle +26pp (artifact of bad baseline). 本 cell 用 task
-contribution weight 加权每个 belief field, 而非 uniform mismatch count.
-
-权重 (从 env config 直接读 gold trace, 不用 LLM):
-- ToolDAGWorld: variable/tool 权重 = downstream tool dependency count (归一化)
-- ObjectStateWorld: goal_object=1.0, critical path 上 door/key=0.7, 其他=0.1
-- GraphNavWorld: shortest path edge=1.0, 解锁 path 上 locked edge 的 key=0.7
-"""
 from collections import defaultdict, deque
 from typing import Any, Dict
 
@@ -53,9 +42,6 @@ class OracleTaskWeightedMethod(Method):
                               overrode_agent=True)
 
 
-# ---------------------------------------------------------------------------
-# Task weight computation
-# ---------------------------------------------------------------------------
 
 def _compute_task_weights(gold: Dict[str, Any], env_name: str) -> Dict[str, Dict[str, float]]:
     if env_name == "ToolDAGWorld":
@@ -190,9 +176,6 @@ def _weights_graph_nav(gold):
     return {"door_states": edge_w, "object_locations": key_w}
 
 
-# ---------------------------------------------------------------------------
-# Weighted mismatch
-# ---------------------------------------------------------------------------
 
 def _weighted_mismatch(belief, bws, gold, env_name, weights) -> float:
     content = str(belief.get("content", "")).lower()

@@ -1,4 +1,3 @@
-"""LLMAgent: 调用 LLM 输出结构化 belief + decision JSON。"""
 from __future__ import annotations
 
 import copy
@@ -80,16 +79,13 @@ class LLMAgent:
 
 
 def _normalize(parsed: Dict[str, Any]) -> Dict[str, Any]:
-    """补全缺失字段, 把字段统一成 schema 形状。"""
     if not isinstance(parsed, dict):
         return copy.deepcopy(DEFAULT_BELIEF)
     out = copy.deepcopy(DEFAULT_BELIEF)
-    # belief_world_state
     bws = parsed.get("belief_world_state") or {}
     if isinstance(bws, dict):
         for k, v in bws.items():
             out["belief_world_state"][k] = v
-    # beliefs
     beliefs = parsed.get("beliefs")
     if isinstance(beliefs, list) and beliefs:
         normalized_beliefs = []
@@ -111,7 +107,6 @@ def _normalize(parsed: Dict[str, Any]) -> Dict[str, Any]:
             normalized_beliefs.append(nb)
         if normalized_beliefs:
             out["beliefs"] = normalized_beliefs
-    # next_decision
     nd = parsed.get("next_decision") or {}
     if isinstance(nd, dict):
         out["next_decision"]["type"] = str(nd.get("type") or "act").lower()
@@ -121,7 +116,6 @@ def _normalize(parsed: Dict[str, Any]) -> Dict[str, Any]:
         ewu = nd.get("expected_world_update") or {}
         if isinstance(ewu, dict):
             out["next_decision"]["expected_world_update"] = ewu
-    # self_check
     sc = parsed.get("self_check") or {}
     if isinstance(sc, dict):
         out["self_check"]["is_current_world_state_consistent"] = bool(

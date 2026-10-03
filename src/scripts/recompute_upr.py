@@ -1,8 +1,3 @@
-"""重算 useful_probe_count + useful_probe_rate (UPR) on existing JSONL.
-
-读 step records 中 probe_response + belief_table (step k-1 belief), 应用 v2
-compare_belief_to_gold_for_probe, 累加 ep 级 useful_probe_count, 重写 episodes.jsonl 字段。
-"""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +13,6 @@ from src.metrics.scorer import compare_belief_to_gold_for_probe
 
 
 def recompute(step_path: Path, ep_path: Path, out_ep_path: Path):
-    # 按 episode_id 分组 step records
     ep_steps = defaultdict(list)
     with open(step_path, encoding="utf-8") as f:
         for line in f:
@@ -28,7 +22,6 @@ def recompute(step_path: Path, ep_path: Path, out_ep_path: Path):
                 continue
             ep_steps[r["episode_id"]].append(r)
 
-    # 重算 useful_probe_count per ep
     new_useful = {}
     new_total = {}
     for ep_id, steps in ep_steps.items():
@@ -42,14 +35,12 @@ def recompute(step_path: Path, ep_path: Path, out_ep_path: Path):
             if not pr:
                 continue
             n_probe += 1
-            # belief_before = 此 step 的 agent_belief_state (probe 前 agent 评估的)
             belief_before = {"belief_world_state": s.get("agent_belief_state") or {}}
             if compare_belief_to_gold_for_probe(pr, belief_before):
                 n_useful += 1
         new_useful[ep_id] = n_useful
         new_total[ep_id] = n_probe
 
-    # 重写 episodes.jsonl 添加 useful_probe_count_v2 + useful_probe_rate_v2
     n_eps = 0
     with open(ep_path, encoding="utf-8") as f, \
          open(out_ep_path, "w", encoding="utf-8") as fo:
@@ -70,7 +61,6 @@ def recompute(step_path: Path, ep_path: Path, out_ep_path: Path):
             n_eps += 1
     print(f"Recomputed UPR for {n_eps} eps; wrote {out_ep_path}")
 
-    # 聚合: UPR by method
     by_method_v2 = defaultdict(list)
     by_method_v1 = defaultdict(list)
     with open(out_ep_path, encoding="utf-8") as f:

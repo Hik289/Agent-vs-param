@@ -1,7 +1,3 @@
-"""Random-Probe: 每步以概率 p 选 probe (从 probe_action_spec 随机选), 否则 act。
-
-p 设为 probe_budget_total / horizon, 期望与其他 method 同等 budget。
-"""
 import random
 from .base import Method, MethodContext, MethodDecision
 
@@ -29,7 +25,6 @@ class RandomProbeMethod(Method):
 
 
 def _fill_probe_template(template: str, ctx: MethodContext) -> str:
-    """把 'check_location(object_name)' 这种模板填一个具体 arg。"""
     obs = ctx.observation or {}
     env_name = type(ctx.env).__name__
     rng = random.Random((ctx.step or 0) * 7919 + hash(template) % 1000)
@@ -37,7 +32,6 @@ def _fill_probe_template(template: str, ctx: MethodContext) -> str:
         if "object_name" in template or "object)" in template:
             objs = obs.get("objects_in_view") or []
             if not objs:
-                # fallback: gold state 中 random
                 g = ctx.env.get_gold_state()
                 objs = list(g.get("object_locations", {}).keys()) or ["red_key"]
             return template.replace("object_name", rng.choice(objs)).replace("object)", rng.choice(objs) + ")")
@@ -61,7 +55,7 @@ def _fill_probe_template(template: str, ctx: MethodContext) -> str:
             g = ctx.env.get_gold_state()
             objs = list(g.get("object_locations", {}).keys()) or ["red_key"]
             return template.replace("pick_up_object", f"pick_up_{rng.choice(objs)}")
-        if "name)" in template:  # verify_subgoal(name)
+        if "name)" in template:
             return template.replace("name", "find_target")
         return template
     if env_name == "ToolDAGWorld":

@@ -1,23 +1,3 @@
-"""R3 P0 ToolDAG floor verification (2026-06-03).
-
-Tests R2 reviewer gemini's strict-trace finding:
-    No-Probe + Self-Uncertainty + (c+d) on ToolDAGWorld seeds 42:261
-    all yield A_H = 0.7000 sd = 0 task_success = 0%
-    → 0.7 is a design floor, not policy-induced gain.
-
-Pulls from existing data (spine_S2 + revision_cd) since 660 ep already exist:
-- spine_S2: no_probe + envprobe_simple × ToolDAGWorld × seeds 42:261
-- revision_cd: envprobe_simple_cd × ToolDAGWorld × seeds 42:261
-
-Also extends to Task C (3 env × 3 method matrix) to check if floor is
-ToolDAG-only or method-level.
-
-Output:
-- experiments/r3_floor_verify/summary.json    (per-cell A_H + sd + task_succ)
-- experiments/r3_floor_verify/stratified_summary.md
-- experiments/r3_floor_verify/results.jsonl   (merged episode records from sources)
-- experiments/r3_floor_verify/floor_verdict.json (Task A + Task B verdict)
-"""
 from __future__ import annotations
 
 import json
@@ -40,7 +20,6 @@ SEED_LOW, SEED_HIGH = 42, 261
 
 
 def main():
-    # 1) Aggregate
     ah = defaultdict(list)
     succ = defaultdict(list)
     rows = defaultdict(list)
@@ -69,7 +48,6 @@ def main():
                     })
                 succ[(m, e)].append(1 if em.get("task_success") else 0)
 
-    # 2) Merge results.jsonl
     merged = []
     for (m, e), rs in rows.items():
         for r in rs:
@@ -79,7 +57,6 @@ def main():
         for r in merged:
             f.write(json.dumps(r) + "\n")
 
-    # 3) Per-cell summary
     summary = {"cells": {}, "task_A_verdict": None, "task_B_verdict": None,
                "task_C_verdict": None}
     for e in ENVS:
@@ -106,7 +83,6 @@ def main():
                 "A_H_top3_values": [(v, c) for v, c in counter],
             }
 
-    # 4) Task A verdict (ToolDAG no_probe vs CD)
     np_td = ah.get(("no_probe", "ToolDAGWorld"), [])
     cd_td = ah.get(("envprobe_simple_cd", "ToolDAGWorld"), [])
     sp_td = ah.get(("envprobe_simple", "ToolDAGWorld"), [])
@@ -128,7 +104,6 @@ def main():
                        if same_floor else "Floor NOT confirmed (mixed result)",
     }
 
-    # 5) Task B verdict
     if same_floor:
         summary["task_B_verdict"] = {
             "interpretation": "design_artifact",
@@ -145,7 +120,6 @@ def main():
             "rec": "Paper 保 '+34pp' frame, 但需补充 sd/min/max 报告.",
         }
 
-    # 6) Task C verdict (cross-env)
     cd_sd_by_env = {e: stdev(ah.get(("envprobe_simple_cd", e), [0])) if len(ah.get(("envprobe_simple_cd", e), [])) > 1 else 0 for e in ENVS}
     cd_floor_count = sum(1 for e in ENVS if cd_sd_by_env[e] < 0.001)
     summary["task_C_verdict"] = {
@@ -162,7 +136,6 @@ def main():
     print(f"Wrote {OUT}/summary.json")
     print(f"Total merged episodes: {len(merged)}")
 
-    # 7) Markdown 3×3 matrix
     md = ["# R3 P0 ToolDAG Floor Verification — 3 env × 3 method Matrix\n",
           f"Data sources: {', '.join(s[0] for s in SOURCES)}\n",
           f"Seeds: 42:261 (n=220 per cell), Stress: S2 (pilot_med), Total: 1980 ep\n\n",

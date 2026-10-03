@@ -1,4 +1,3 @@
-"""No-Probe baseline: 总是 act, 永不 probe。"""
 from .base import Method, MethodContext, MethodDecision
 
 

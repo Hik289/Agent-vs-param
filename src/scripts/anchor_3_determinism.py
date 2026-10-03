@@ -1,7 +1,3 @@
-"""Anchor_3: 环境确定性自检。
-
-3 env × 20 trajectory × 2 调用 = 60 hash, 100% 匹配。
-"""
 from __future__ import annotations
 
 import hashlib
@@ -96,7 +92,6 @@ def main():
             seed = 1000 + i
             action_seed = 5000 + i
 
-            # 复用同样的 action 序列, 跑两次, hash 必须一致
             traj1, actions1 = one_trajectory(env_name, seed, action_seed, stress_label)
             traj2, actions2 = one_trajectory(env_name, seed, action_seed, stress_label)
             h1 = hash_trajectory(traj1)

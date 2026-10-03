@@ -1,4 +1,3 @@
-"""LLM agent 系统提示词 + JSON schema。"""
 from __future__ import annotations
 
 import json

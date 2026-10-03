@@ -1,14 +1,3 @@
-"""ObjectStateWorld: 房间 / 钥匙 / 箱子 / 锁门 的文本世界。
-
-Gold state:
-- agent_location, inventory
-- object_locations (key -> room | "_inventory_")
-- door_states (door_id -> "open"|"locked")
-- door_specs (door_id -> {from, to, required_key})
-- goal_object (须 pick_up 到 inventory 才算成功)
-
-确定性: 所有随机性都来自 self._rng = random.Random(seed)。
-"""
 from __future__ import annotations
 
 import random
@@ -40,7 +29,6 @@ class ObjectStateWorld(Environment):
         self._last_obs: Dict[str, Any] = {}
         self._prev_loc: Optional[str] = None
 
-    # ---------------- reset ----------------
     def reset(self, seed: int, stress_config: Dict[str, Any]) -> Dict[str, Any]:
         self._rng = random.Random(int(seed))
         self._step = 0
@@ -55,13 +43,11 @@ class ObjectStateWorld(Environment):
         targets = ["map", "lantern", "scroll"][: max(1, n_rooms // 4)]
         objects = list(keys) + boxes + targets
 
-        # 串行门连接 room_i <-> room_{i+1}
         door_specs: Dict[str, Dict[str, Any]] = {}
         for i in range(n_rooms - 1):
             did = f"door_{i+1}"
             door_specs[did] = {"from": rooms[i], "to": rooms[i+1], "locked": False, "required_key": None}
 
-        # 锁定若干门
         n_locked = min(N_LOCKED_BY_DEP.get(dep, 1), len(door_specs), len(keys))
         if n_locked > 0:
             locked_ids = self._rng.sample(list(door_specs.keys()), k=n_locked)
@@ -70,33 +56,24 @@ class ObjectStateWorld(Environment):
                 door_specs[did]["locked"] = True
                 door_specs[did]["required_key"] = k
 
-        # 物体随机放置 — 但用 BFS 保证: 任意 locked door 所需 key 必须在该门之前 reachable
-        # 简单做法: 按 door 顺序处理, room_i+1 之后的钥匙不放在 room_i 之前不可达的位置
         object_locations: Dict[str, str] = {}
-        # 钥匙放置规则: door_k 需要的 key 必须能在到达 door_k 之前 (room_0..room_{k-1}) 拿到
-        # 先把锁定门按 from-room 顺序排序, 对每个 locked door, 把它的 required_key 放到 <= from_room 的某个 room
         sorted_locked = sorted(
             [(did, spec) for did, spec in door_specs.items() if spec["locked"]],
             key=lambda x: int(x[0].split("_")[1])
         )
         for did, spec in sorted_locked:
-            from_idx = int(did.split("_")[1]) - 1  # door_k connects room_{k-1}-room_k
+            from_idx = int(did.split("_")[1]) - 1
             req_key = spec["required_key"]
-            # 放在 [room_0 .. room_{from_idx}] 之一
             object_locations[req_key] = self._rng.choice(rooms[:from_idx + 1])
-        # 剩下的 keys 随机
         for k in keys:
             if k not in object_locations:
                 object_locations[k] = self._rng.choice(rooms)
-        # boxes / targets 随机
         for obj in boxes + targets:
             object_locations[obj] = self._rng.choice(rooms)
 
-        # 选 goal: 优先非 key 的 target
         non_key_objs = [o for o in objects if not o.endswith("_key")]
         goal_object = self._rng.choice(non_key_objs) if non_key_objs else objects[-1]
 
-        # dependencies: 解锁门需要 key in inventory
         dependencies: Dict[str, List[str]] = {}
         for did, spec in door_specs.items():
             if spec["locked"]:
@@ -125,7 +102,6 @@ class ObjectStateWorld(Environment):
         self._last_obs = self._build_obs(after_action=None)
         return self._last_obs
 
-    # ---------------- observation ----------------
     def _build_obs(self, after_action: Optional[str]) -> Dict[str, Any]:
         noise = self._stress.get("observation_noise", "clean")
         loc = self._gold["agent_location"]
@@ -152,7 +128,6 @@ class ObjectStateWorld(Environment):
         self._prev_loc = loc
         return obs
 
-    # ---------------- task action ----------------
     def _parse(self, s: str):
         if not isinstance(s, str):
             return None
@@ -263,14 +238,12 @@ class ObjectStateWorld(Environment):
         if rate == "static":
             return
         prob = 0.15 if rate == "mild" else 0.35
-        # 不在 inventory 的 key 可能漂移
         loose_keys = [k for k in self._gold["keys"]
                       if self._gold["object_locations"].get(k) not in ("_inventory_", None)]
         for k in loose_keys:
             if self._rng.random() < prob:
                 self._gold["object_locations"][k] = self._rng.choice(self._gold["rooms"])
 
-    # ---------------- probe ----------------
     def step_probe_action(self, probe: str) -> ProbeResult:
         parsed = self._parse(probe or "")
         if not parsed:
@@ -317,7 +290,6 @@ class ObjectStateWorld(Environment):
                 {"location": gold["agent_location"]}, cost=1.0)
         return ProbeResult("unknown_probe", arg, {"error": f"unknown probe {verb}"}, cost=1.0)
 
-    # ---------------- introspection ----------------
     def get_observation(self) -> Dict[str, Any]:
         return self._last_obs
 

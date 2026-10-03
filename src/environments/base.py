@@ -1,12 +1,3 @@
-"""Environment 抽象接口 + 共享工具函数。
-
-每个环境是 rule-based 模拟器, 拥有:
-- 隐藏 gold_state
-- task_action (推进任务)
-- probe_action (查询局部事实, 不推进任务)
-
-所有随机性必须由 self._rng (seed 播种) 控制, 保证确定性。
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -46,7 +37,6 @@ class Environment:
         raise NotImplementedError
 
     def get_gold_state(self) -> Dict[str, Any]:
-        """返回可外部观测的 gold state (内部 specs 已去除)。用于 scorer / Oracle-Probe。"""
         raise NotImplementedError
 
     def task_description(self) -> str:
@@ -64,9 +54,7 @@ class Environment:
     def step_count(self) -> int:
         return getattr(self, "_step", 0)
 
-    # ---- 用于 anchor_3 确定性 hash 比对 ----
     def canonical_gold(self) -> Dict[str, Any]:
-        """返回可哈希的 gold state 副本 (set / tuple key → list / str)。"""
         return _canonicalize(self.get_gold_state())
 
 
@@ -83,17 +71,8 @@ def _canonicalize(obj: Any) -> Any:
     return obj
 
 
-# -----------------------------------------------------------------------------
-# Belief-vs-gold 相似度 (recursive Jaccard / value overlap)
-# -----------------------------------------------------------------------------
 
 def flat_overlap(belief: Any, gold: Any) -> float:
-    """对 nested dict / list / scalar 计算 [0, 1] 区间的 fuzzy 相似度。
-
-    - dict: 在 gold 的每个 key 上递归比较, 取平均
-    - list: 视为多重集合, 计算 Jaccard
-    - scalar: 严格相等返回 1.0, 否则 0.0
-    """
     if isinstance(gold, dict):
         if not isinstance(belief, dict) or not gold:
             return 0.0 if gold else 1.0

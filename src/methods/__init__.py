@@ -1,4 +1,3 @@
-"""Method 选择: 7 种 probe / no-probe / oracle / judge / reset。"""
 from __future__ import annotations
 
 from typing import Any, Dict
@@ -27,7 +26,6 @@ _REGISTRY = {
     "envprobe_judge": EnvProbeJudgeMethod,
     "oracle_probe": OracleProbeMethod,
     "oracle_task_weighted": OracleTaskWeightedMethod,
-    # Ablation variants (Corollary 1)
     "envprobe_simple_minus_c": EnvProbeSimpleMinusC,
     "envprobe_simple_minus_s": EnvProbeSimpleMinusS,
     "envprobe_simple_minus_u": EnvProbeSimpleMinusU,

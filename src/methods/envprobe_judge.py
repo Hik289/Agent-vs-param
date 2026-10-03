@@ -1,4 +1,3 @@
-"""EnvProbe-Judge: 用独立 LLM 调用做 probe-vs-act 决策。"""
 from __future__ import annotations
 
 from typing import Optional
@@ -20,7 +19,6 @@ class EnvProbeJudgeMethod(Method):
         if self.is_budget_exhausted(ctx):
             return self.force_act_from_agent(ctx, "budget_exhausted")
         if self._agent is None:
-            # 没挂 agent 就降级为 envprobe_simple 思路
             return self.force_act_from_agent(ctx, "judge_unavailable")
         nd = ctx.agent_output.get("next_decision", {})
         next_action = str(nd.get("action", "noop()"))

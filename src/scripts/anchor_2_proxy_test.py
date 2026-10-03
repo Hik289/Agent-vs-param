@@ -1,7 +1,3 @@
-"""Anchor_2: Anthropic local proxy 集成测试。
-
-1 次 claude-haiku-4-5 单 message call 应返回有效 JSON。
-"""
 from __future__ import annotations
 
 import json

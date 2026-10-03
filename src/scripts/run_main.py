@@ -1,17 +1,3 @@
-"""RUNNING phase 主 driver。
-
-支持:
-- 多 cell 并行 (subprocess pool, 默认 5)
-- paired seed (cells_registry.csv 指定每 cell 的 seed range)
-- resume from checkpoint (jsonl append-only + processed_cells.txt)
-- 增量 p_cw 监控 (每 100 ep 输出 incremental_pcw.jsonl, 仅 no_probe cell)
-- 单 ep 5min hard cap (signal.alarm)
-- GATE A 决策 (50 ep 后估 ρ̂/σ̂_d/p̂_cw_lcb, 自动判 PASS/FAIL/BORDERLINE)
-
-用法:
-    python -m src.scripts.run_main --registry experiments/cells_registry.csv --layer gate_a
-    python -m src.scripts.run_main --registry ... --layer full --parallel 5
-"""
 from __future__ import annotations
 
 import argparse
@@ -43,7 +29,7 @@ from src.utils.logger import JsonlLogger, append_error
 
 
 JST = timezone(timedelta(hours=9))
-EP_HARD_CAP_SEC = 300  # 5 min per episode (soft check, raised between steps)
+EP_HARD_CAP_SEC = 300
 
 
 def now_jst() -> str:
@@ -58,11 +44,11 @@ class EpisodeTimeout(Exception):
 class CellSpec:
     cell_id: str
     env: str
-    stress_config: str   # 'S1' / 'S2' / 'R1' / ... STRESS_PRESETS key
+    stress_config: str
     method: str
     n_seeds: int
     seeds: List[int]
-    role: str            # spine_primary / boundary_smoke / robustness / ablation / gate_a
+    role: str
 
 
 def load_registry(path: Path) -> List[CellSpec]:
@@ -85,7 +71,6 @@ def load_registry(path: Path) -> List[CellSpec]:
 
 
 def _parse_seeds(spec: str) -> List[int]:
-    """e.g. '42:71' → [42,43,...,71]; '42,45,48' → [42,45,48]."""
     if ":" in spec:
         a, b = spec.split(":")
         return list(range(int(a), int(b) + 1))
@@ -94,9 +79,6 @@ def _parse_seeds(spec: str) -> List[int]:
     return [int(spec)]
 
 
-# -----------------------------------------------------------------------------
-# 单 episode (与 run_smoke 类似, 但支持 extra_per_belief)
-# -----------------------------------------------------------------------------
 
 def run_one_episode(cell: CellSpec, seed: int, model: str,
                     out_step_path: Path, out_err_path: Path) -> Optional[Dict[str, Any]]:
@@ -125,7 +107,6 @@ def run_one_episode(cell: CellSpec, seed: int, model: str,
     useful_probe_count = 0
     total_probe_count = 0
 
-    # 5 min soft cap (在每步开头检查 wall time)
     ep_start = time.time()
     try:
         with JsonlLogger(out_step_path) as step_logger:
@@ -254,9 +235,6 @@ def run_one_episode(cell: CellSpec, seed: int, model: str,
     }
 
 
-# -----------------------------------------------------------------------------
-# 多 ep 并行
-# -----------------------------------------------------------------------------
 
 def _worker(args):
     cell, seed, model, out_step_path, out_err_path = args
@@ -273,11 +251,6 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
               pcw_log_every: int = 100,
               gate_b_check_every: int = 0,
               gate_b_max_seed_idx: int = 0) -> Dict[str, Any]:
-    """
-    gate_b_check_every: 每 N seed-index 完成时, 算 G1 paired bootstrap, 若 p≤0.01 ∧ Δ≥0.15 则早停。
-                       N=0 关闭 GATE B。
-    gate_b_max_seed_idx: GATE B 检查时, 只用 seed_idx < this 的 ep (避免不完整 paired)。
-    """
     out_dir.mkdir(parents=True, exist_ok=True)
     step_path = out_dir / f"{prefix}.jsonl"
     ep_path = out_dir / f"{prefix}_episodes.jsonl"
@@ -285,14 +258,12 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
     ckpt_path = out_dir / f"{prefix}_processed.txt"
     pcw_path = out_dir / "incremental_pcw.jsonl"
 
-    # checkpoint resume
     processed = set()
     if resume and ckpt_path.exists():
         with open(ckpt_path) as f:
             for line in f:
                 processed.add(line.strip())
 
-    # 任务展开 (按 seed 顺序 interleave, 让长/短 ep 混合, 不让 ThreadPool 卡在长尾 cell)
     import random
     tasks = []
     max_seeds = max(len(c.seeds) for c in cells) if cells else 0
@@ -310,7 +281,7 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
 
     all_eps = []
     n_done_total = 0
-    n_done_no_probe = 0  # for incremental_pcw
+    n_done_no_probe = 0
     gate_b_triggered = False
     gate_b_result = None
 
@@ -319,8 +290,6 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
             futures = {pool.submit(_worker, t): t for t in tasks}
             for fut in as_completed(futures):
                 if gate_b_triggered:
-                    # 早停: 让剩余 future 继续完成, 但不发新的; ThreadPool 不能中途取消
-                    # 我们简化: 让 future 自然结束, 不主动 cancel
                     pass
                 res = fut.result()
                 if not res or "_error" in res:
@@ -336,7 +305,6 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
                 if n_done_total % max(1, pcw_log_every) == 0:
                     _write_pcw_increment(all_eps, pcw_path, prefix)
 
-                # GATE B 检查
                 if gate_b_check_every > 0 and not gate_b_triggered \
                    and n_done_total % gate_b_check_every == 0:
                     gb = compute_gate_b(all_eps, out_dir / f"{prefix}_gate_b.json")
@@ -345,8 +313,6 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
                         gate_b_result = gb
                         print(f"\n[{now_jst()}] === GATE B EARLY_STOP triggered ===")
                         print(json.dumps(gb, ensure_ascii=False, indent=2))
-                        # 让剩余 future 自然结束, 但下面 break-out 逻辑较复杂
-                        # 简化: 仅记录, 继续接收 future, 上层 main 看 flag
                         break
 
                 if n_done_total % 50 == 0:
@@ -355,7 +321,6 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
                           f"succ={res['episode_metrics']['task_success']} "
                           f"wsa={res['episode_metrics']['world_state_accuracy']:.2f}")
 
-    # 末了再 dump 一次 pcw
     _write_pcw_increment(all_eps, pcw_path, prefix)
 
     print(f"[{now_jst()}] run_layer done. {n_done_total} ep, {sum(1 for _ in open(err_path)) if err_path.exists() else 0} errs")
@@ -366,22 +331,15 @@ def run_layer(cells: List[CellSpec], model: str, out_dir: Path,
             "gate_b_result": gate_b_result}
 
 
-# -----------------------------------------------------------------------------
-# GATE B: G1 paired bootstrap 早停
-# -----------------------------------------------------------------------------
 
 def compute_gate_b(all_eps: List[Dict[str, Any]], out_path: Path,
                    n_bootstrap: int = 2000,
                    delta_threshold: float = 0.15,
                    p_threshold: float = 0.01) -> Dict[str, Any]:
-    """G1 paired bootstrap: envprobe_simple vs periodic_probe wsa_mean diff on pilot_med.
-    早停条件: Δ ≥ 0.15 AND paired bootstrap p ≤ 0.01。
-    """
     import random
     from collections import defaultdict
 
-    # 仅用 pilot_med / S2 cell
-    paired = defaultdict(dict)  # (env, seed) -> {method: wsa}
+    paired = defaultdict(dict)
     for e in all_eps:
         if e.get("stress_label") not in ("S2", "pilot_med"):
             continue
@@ -399,10 +357,9 @@ def compute_gate_b(all_eps: List[Dict[str, Any]], out_path: Path,
                 "n_paired": n}
 
     delta_hat = sum(diffs) / n
-    # Paired bootstrap: 二尾 p-value for H0: Δ ≤ 0
     rng = random.Random(20260527)
     count_under_null = 0
-    centered = [d - delta_hat for d in diffs]  # null: mean = 0
+    centered = [d - delta_hat for d in diffs]
     for _ in range(n_bootstrap):
         sample = [centered[rng.randint(0, n-1)] for _ in range(n)]
         boot_mean = sum(sample) / n
@@ -429,13 +386,6 @@ def compute_gate_b(all_eps: List[Dict[str, Any]], out_path: Path,
 
 
 def _write_pcw_increment(all_eps: List[Dict], pcw_path: Path, prefix: str):
-    """ds binding 定义的 p_cw 增量监控:
-    
-    p_cw = P(belief 实际错 | agent 报 confidence ≥ 0.7)
-         = #{belief: conf ≥ 0.7 ∧ oracle_delta > 0} / #{belief: conf ≥ 0.7}
-    
-    仅在含 oracle_delta_per_belief 的 cell (envprobe_simple / oracle_probe) 计算。
-    """
     step_path = pcw_path.parent / f"{prefix}.jsonl"
     if not step_path.exists():
         return
@@ -448,7 +398,6 @@ def _write_pcw_increment(all_eps: List[Dict], pcw_path: Path, prefix: str):
                     r = json.loads(line)
                 except Exception:
                     continue
-                # ds 定义只在有 oracle_delta 的 cell 算
                 delta_list = r.get("oracle_delta_per_belief")
                 belief_list = r.get("belief_table")
                 if not delta_list or not belief_list:
@@ -487,24 +436,12 @@ def _write_pcw_increment(all_eps: List[Dict], pcw_path: Path, prefix: str):
         }) + "\n")
 
 
-# -----------------------------------------------------------------------------
-# GATE A 决策
-# -----------------------------------------------------------------------------
 
 def compute_gate_a(eps: List[Dict[str, Any]], out_path: Path) -> Dict[str, Any]:
-    """根据 50 ep pilot 算 ρ̂, σ̂_d, p̂_cw_lcb 三信号, 输出 PASS/FAIL/BORDERLINE。
-
-    定义:
-    - ρ̂ = Spearman rank correlation between probe_score (ρ_i) and oracle_delta (Δ_i)
-          across all (envprobe_simple, oracle_probe) cells × all belief records
-    - σ̂_d = std of paired difference (envprobe_simple wsa - no_probe wsa) across seeds × env
-    - p̂_cw_lcb = lower bound of 95% Wilson CI for p_cw on no_probe cells
-    """
     from collections import defaultdict
     import math
 
-    # === σ̂_d: paired wsa diff (envprobe_simple - no_probe) per (env, seed) ===
-    paired_wsa = defaultdict(dict)  # (env, seed) -> {method: wsa}
+    paired_wsa = defaultdict(dict)
     for e in eps:
         paired_wsa[(e["env"], e["seed"])][e["method"]] = e["episode_metrics"]["world_state_accuracy"]
     diffs = []
@@ -513,8 +450,6 @@ def compute_gate_a(eps: List[Dict[str, Any]], out_path: Path) -> Dict[str, Any]:
             diffs.append(mdict["envprobe_simple"] - mdict["no_probe"])
     sigma_d = _stdev(diffs) if len(diffs) > 1 else 0.0
 
-    # === ρ̂: Spearman corr between rho_i and delta_i ===
-    # 需要读 step jsonl 中 envprobe_simple / oracle_probe 的 probe_score_per_belief + oracle_delta_per_belief
     rho_pairs: List[Tuple[float, float]] = []
     step_jsonl = out_path.parent / "gate_a_pilot.jsonl"
     if step_jsonl.exists():
@@ -534,7 +469,6 @@ def compute_gate_a(eps: List[Dict[str, Any]], out_path: Path) -> Dict[str, Any]:
                     rho_pairs.append((entry["rho_i"], d_by_id[bid]))
     rho_hat = _spearman(rho_pairs) if len(rho_pairs) >= 10 else 0.0
 
-    # === p̂_cw_lcb: ds binding (per-belief-event, conf ≥ 0.7) ===
     n_high_conf = 0
     n_high_conf_wrong = 0
     if step_jsonl.exists():
@@ -568,11 +502,9 @@ def compute_gate_a(eps: List[Dict[str, Any]], out_path: Path) -> Dict[str, Any]:
         p_cw_ucb = center + margin
     else:
         p_cw_lcb = p_cw_ucb = 0.0
-    # 保持向后兼容: n_act 字段仍输出 (用 n_high_conf 替代)
     n_act = n_high_conf
     n_cw = n_high_conf_wrong
 
-    # === GATE A 决策 ===
     th_rho = 0.15
     th_sigma = 0.65
     th_pcw = 0.6
@@ -621,7 +553,6 @@ def _stdev(xs):
 
 
 def _spearman(pairs):
-    """Spearman rank correlation."""
     if len(pairs) < 2:
         return 0.0
     xs = [p[0] for p in pairs]
@@ -654,9 +585,6 @@ def _ranks(xs):
     return ranks
 
 
-# -----------------------------------------------------------------------------
-# main
-# -----------------------------------------------------------------------------
 
 def main():
     p = argparse.ArgumentParser()

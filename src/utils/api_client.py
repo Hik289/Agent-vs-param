@@ -1,9 +1,3 @@
-"""统一的 LLM 客户端: OpenAI (gpt-*) 和 Anthropic (claude-*)。
-
-- OpenAI: 通过标准 OPENAI_API_KEY env var
-- Anthropic: 走 local billing proxy https://api.anthropic.com, api_key=os.environ.get("ANTHROPIC_API_KEY", "")
-  - 不能用 ANTHROPIC_API_KEY env var (OAuth token 不符合 sk-ant-api03 格式校验)
-"""
 from __future__ import annotations
 
 import json
@@ -13,24 +7,20 @@ import time
 from typing import Any, Dict, List, Optional
 
 try:
-    import openai  # type: ignore
+    import openai
 except ImportError:
-    openai = None  # type: ignore
+    openai = None
 
 try:
-    import anthropic  # type: ignore
+    import anthropic
 except ImportError:
-    anthropic = None  # type: ignore
+    anthropic = None
 
 
 ANTHROPIC_PROXY_URL = "https://api.anthropic.com"
 
 
 class LLMClient:
-    """轻量统一接口, 支持:
-    - chat(system, user, model, max_tokens, temperature) -> raw text
-    - chat_json(system, user, ...) -> parsed dict (3 次重试解析)
-    """
 
     def __init__(self, model: str = "gpt-4o-mini", timeout: float = 60.0):
         self.model = model
@@ -44,10 +34,8 @@ class LLMClient:
             return "openai"
         if m.startswith(("claude", "anthropic")):
             return "anthropic"
-        # default
         return "openai"
 
-    # ------------- openai -------------
     def _openai_client(self):
         if self._openai is not None:
             return self._openai
@@ -59,13 +47,11 @@ class LLMClient:
         self._openai = openai.OpenAI(api_key=key, timeout=self.timeout)
         return self._openai
 
-    # ------------- anthropic -------------
     def _anthropic_client(self):
         if self._anthropic is not None:
             return self._anthropic
         if anthropic is None:
             raise RuntimeError("anthropic SDK 未安装")
-        # 推荐方案: api_key=os.environ.get("ANTHROPIC_API_KEY", "") + base_url 走 local proxy
         self._anthropic = anthropic.Anthropic(
             api_key=os.environ.get("ANTHROPIC_API_KEY", ""),
             base_url=ANTHROPIC_PROXY_URL,
@@ -73,7 +59,6 @@ class LLMClient:
         )
         return self._anthropic
 
-    # ------------- chat -------------
     def chat(
         self,
         system: str,
@@ -108,7 +93,6 @@ class LLMClient:
                         system=system,
                         messages=[{"role": "user", "content": user}],
                     )
-                    # content 是 TextBlock 列表
                     parts = []
                     for block in msg.content:
                         if hasattr(block, "text"):
@@ -120,7 +104,6 @@ class LLMClient:
                 time.sleep(min(wait, 15.0))
         raise RuntimeError(f"chat 调用失败 (after {retries} retries): {last_err}")
 
-    # ------------- chat_json -------------
     def chat_json(
         self,
         system: str,
@@ -130,7 +113,6 @@ class LLMClient:
         temperature: float = 0.1,
         retries: int = 3,
     ) -> Dict[str, Any]:
-        """要求 LLM 返回 JSON, 失败时重试 N 次, 最后还失败抛错。"""
         last_err: Optional[Exception] = None
         cur_user = user
         for attempt in range(retries):
@@ -155,19 +137,16 @@ def _extract_json(text: str) -> Optional[Dict[str, Any]]:
     if not text:
         return None
     text = text.strip()
-    # try direct
     try:
         return json.loads(text)
     except Exception:
         pass
-    # try fenced
     m = _JSON_FENCE_RE.search(text)
     if m:
         try:
             return json.loads(m.group(1))
         except Exception:
             pass
-    # try first { .. last }
     start = text.find("{")
     end = text.rfind("}")
     if start >= 0 and end > start:

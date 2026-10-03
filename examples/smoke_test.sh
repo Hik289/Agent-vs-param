@@ -1,7 +1,3 @@
-#!/bin/bash
-# Smoke test: 1 episode × 3 envs × 1 method (no_probe), gpt-4o-mini, ~2 min, ~$0.01.
-# Verifies environment setup, LLM connectivity, and metric pipeline end-to-end.
-
 set -e
 ENVPROBE_ROOT="${ENVPROBE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 cd "$ENVPROBE_ROOT"

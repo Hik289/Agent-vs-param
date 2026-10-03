@@ -1,4 +1,3 @@
-"""Self-Uncertainty-Probe: 仅当 agent 自评 risk_level >= medium 或最低 confidence < 0.5 时 probe。"""
 from .base import Method, MethodContext, MethodDecision
 from .periodic_probe import _probe_for_belief
 
@@ -17,7 +16,6 @@ class SelfUncertaintyProbeMethod(Method):
         risk = str(sc.get("risk_level", "low"))
         min_conf = min([float(b.get("confidence", 1.0)) for b in beliefs], default=1.0)
 
-        # agent 自报: 高风险 or 任意 belief confidence < 0.5 → probe
         should_probe = (risk in ("medium", "high")) or (min_conf < 0.5)
 
         if should_probe:
@@ -27,7 +25,6 @@ class SelfUncertaintyProbeMethod(Method):
                                       action=str(agent_nd.get("action", "noop()")),
                                       reasoning="self_uncertainty:agent_probed",
                                       overrode_agent=False)
-            # 否则替 agent 选低 confidence belief 探测
             if beliefs:
                 target = min(beliefs, key=lambda b: float(b.get("confidence", 1.0)))
                 probe = _probe_for_belief(target, ctx)

@@ -1,4 +1,3 @@
-"""GraphNavWorld: 图导航世界, 节点 + 锁定边 + 钥匙。"""
 from __future__ import annotations
 
 import random
@@ -44,12 +43,10 @@ class GraphNavWorld(Environment):
             x, y = sorted([a, b])
             return f"{x}__{y}"
 
-        # 链式 spanning
         for i in range(n - 1):
             eid = edge_id(nodes[i], nodes[i+1])
             edges[eid] = {"a": nodes[i], "b": nodes[i+1], "locked": False, "required_key": None}
 
-        # 额外边
         extra = {"low": n // 4, "medium": n // 2, "high": n}[dep]
         for _ in range(extra):
             a, b = self._rng.sample(nodes, 2)
@@ -190,11 +187,9 @@ class GraphNavWorld(Environment):
         if rate == "static":
             return
         prob = 0.10 if rate == "mild" else 0.22
-        # 锁定状态翻转 (require_key 不变, 但 locked 翻转)
         for eid, e in self._gold["edges"].items():
             if e.get("required_key") and self._rng.random() < prob:
                 e["locked"] = not e["locked"]
-        # 钥匙漂移
         loose = [k for k, l in self._gold["key_locations"].items() if l != "_inventory_"]
         for k in loose:
             if self._rng.random() < prob:
@@ -219,11 +214,9 @@ class GraphNavWorld(Environment):
             return ProbeResult("check_edge", arg,
                 {"exists": True, "locked": e["locked"], "required_key": e["required_key"]}, cost=1.0)
         if verb == "check_node_locked":
-            # 节点不锁定本身, 但报告它周围有锁定边
             locks = [eid for eid, e in g["edges"].items() if e["locked"] and (e["a"] == arg or e["b"] == arg)]
             return ProbeResult("check_node_locked", arg, {"locked_neighbor_edges": locks}, cost=1.0)
         if verb == "check_required_key":
-            # arg = edge_id or "n_a,n_b"
             e = None
             if "," in arg:
                 parts = [p.strip() for p in arg.split(",")]
@@ -238,7 +231,6 @@ class GraphNavWorld(Environment):
             return ProbeResult("inspect_neighbors", arg,
                 {"neighbors": self._neighbors(arg) if arg in g["nodes"] else []}, cost=1.0)
         if verb == "check_target_distance_hint":
-            # BFS hint
             from collections import deque
             start = g["agent_node"]
             target = g["target_node"]
@@ -268,7 +260,6 @@ class GraphNavWorld(Environment):
 
     def get_gold_state(self) -> Dict[str, Any]:
         g = dict(self._gold)
-        # edges 输出为 list-of-dict 便于序列化, 保留 edge_id key
         g["edges"] = {eid: dict(e) for eid, e in g["edges"].items()}
         return g
 

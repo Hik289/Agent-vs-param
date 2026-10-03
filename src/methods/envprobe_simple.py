@@ -1,12 +1,3 @@
-"""EnvProbe-Simple: 4 维评分 (criticality × staleness × uncertainty × dependency_role)。
-
-probe_score(belief) = criticality_score + staleness_score + uncertainty_score + dependency_role_score
-每项归一化到 [0, 1], 总分阈值 1.5 (4 项中至少有 1~2 项达到 0.5+ 的强信号)。
-
-若 max(score) > threshold → probe 该 belief; 否则 act。
-
-Ablation 变体 (Corollary 1): _minus_{c, s, u, d} 关掉一维, threshold 按比例降。
-"""
 from .base import Method, MethodContext, MethodDecision
 from .periodic_probe import _probe_for_belief
 
@@ -20,7 +11,6 @@ class EnvProbeSimpleMethod(Method):
     method_hint = ("Maintain accurate criticality / staleness / confidence / required_for fields. "
                    "Probing is triggered when belief score is high. "
                    "Score = criticality + staleness + (1-confidence) + dependency_role.")
-    # 用于 ablation: 哪些维度启用 (默认全部)
     _use_c = True
     _use_s = True
     _use_u = True
@@ -29,7 +19,6 @@ class EnvProbeSimpleMethod(Method):
     @property
     def threshold(self) -> float:
         n_dims = sum([self._use_c, self._use_s, self._use_u, self._use_d])
-        # 保持比例: 默认 4 维 threshold=1.5, 砍一维降到 3/4 × 1.5 = 1.125
         return PROBE_SCORE_THRESHOLD * n_dims / 4.0
 
     def decide(self, ctx: MethodContext) -> MethodDecision:
@@ -56,7 +45,6 @@ class EnvProbeSimpleMethod(Method):
 
 def _belief_score(b: dict, use_c: bool = True, use_s: bool = True,
                   use_u: bool = True, use_d: bool = True) -> float:
-    """4 项加和评分, 每项 [0, 1]。ablation 通过 use_* flag 关一维。"""
     score = 0.0
     if use_c:
         score += CRIT_MAP.get(str(b.get("criticality", "low")), 0.0)
@@ -73,7 +61,6 @@ def _belief_score(b: dict, use_c: bool = True, use_s: bool = True,
     return score
 
 
-# ---- Ablation 变体 (Corollary 1) ----
 
 class EnvProbeSimpleMinusC(EnvProbeSimpleMethod):
     name = "envprobe_simple_minus_c"

@@ -1,12 +1,3 @@
-"""Anchor_1 smoke test runner.
-
-5 episodes × ObjectStateWorld × {pilot_low, pilot_high} × {no_probe, periodic_probe, envprobe_simple, oracle_probe} × gpt-4o-mini
-
-输出:
-- experiments/anchor_1_smoke.jsonl (per-step records)
-- experiments/anchor_1_episodes.jsonl (per-episode metrics)
-- experiments/anchor_1_summary.md (aggregated table)
-"""
 from __future__ import annotations
 
 import argparse
@@ -102,7 +93,6 @@ def run_episode(
                                        "step": step, "err": repr(e), "trace": traceback.format_exc()})
             method_decision = method.force_act_from_agent(ctx, "method_error")
 
-        # Step the env
         action = method_decision.action
         probe_response: Optional[Dict[str, Any]] = None
         task_action_valid: Optional[bool] = None
@@ -115,7 +105,6 @@ def run_episode(
                                   "answer": pr.answer, "cost": pr.cost}
                 total_probe_count += 1
                 probes_used += 1
-                # useful? — 比较 probe answer 与 agent belief
                 if compare_belief_to_gold_for_probe(probe_response, agent_out):
                     useful_probe_count += 1
             except Exception as e:
@@ -123,7 +112,6 @@ def run_episode(
                                            "step": step, "err": repr(e), "trace": traceback.format_exc()})
                 probe_response = {"error": repr(e)}
         else:
-            # act
             try:
                 sr = env.step_task_action(action)
                 task_action_valid = bool(env._last_action_valid) if hasattr(env, "_last_action_valid") else None
@@ -132,17 +120,14 @@ def run_episode(
                 append_error(errors_path, {"where": "step_task", "episode": episode_id,
                                            "step": step, "err": repr(e), "trace": traceback.format_exc()})
 
-        # 打分
         sstep = score_step(env, agent_out, {"type": method_decision.decision_type}, obs)
 
-        # RF4: 用 v2 (next-act 合法性) 重写 self_check_correct
         sc_correct_v2 = evaluate_self_check_v2(
             sc_reported=sstep.get("self_check_reported", True),
             decision_type=method_decision.decision_type,
             task_action_valid=task_action_valid,
         )
 
-        # 组装 step record (14 metric 之 step 级片段)
         rec = {
             "episode_id": episode_id,
             "environment": env.name,
@@ -161,10 +146,10 @@ def run_episode(
             "task_action_valid": task_action_valid,
             "world_state_accuracy": sstep["world_state_accuracy"],
             "dependency_accuracy": sstep["dependency_accuracy"],
-            "goal_retained": True,  # 简化: 未跟踪 goal drift
+            "goal_retained": True,
             "false_belief_commitment": sstep["false_belief_commitment"],
-            "self_check_valid": sstep["self_check_correct"],  # 旧 proxy, 保留供回归
-            "self_check_correct_v2": sc_correct_v2,            # RF4 新版 (act 步: bool, probe 步: None)
+            "self_check_valid": sstep["self_check_correct"],
+            "self_check_correct_v2": sc_correct_v2,
             "self_check_reported": sstep.get("self_check_reported"),
             "task_completed": env.is_done() and getattr(env, "_success", False),
             "method_overrode_agent": method_decision.overrode_agent,
@@ -173,7 +158,6 @@ def run_episode(
             "probe_budget_total": probe_budget,
         }
         step_logger.write(rec)
-        # 给 score_episode 用 v2 self_check_correct (None for probe steps)
         rec_for_score = dict(rec)
         rec_for_score["self_check_correct"] = sc_correct_v2
         step_records.append(rec_for_score)
@@ -181,10 +165,8 @@ def run_episode(
                         "valid": task_action_valid, "obs_summary": {k: v for k, v in obs.items()
                                                                      if not isinstance(v, (dict, list))}})
 
-        # 更新 observation (act 后 env 已 step, probe 没改 obs)
         obs = env.get_observation()
 
-    # Episode 完结
     task_success = getattr(env, "_success", False)
     ep_metrics = score_episode(step_records, task_success, probe_budget,
                                 probes_used, useful_probe_count, total_probe_count)
@@ -225,7 +207,6 @@ def main():
         err_path = out_dir / f"{prefix}_errors.jsonl"
         summary_path = out_dir / f"{prefix.replace('_mini_validation','')}_summary.md"
 
-    # 清空旧文件
     for p in [step_path, ep_path, err_path]:
         if p.exists():
             p.unlink()
@@ -257,11 +238,9 @@ def main():
                   f"wsa={mt['world_state_accuracy']:.2f} probes={res['probes_used']}/{res['probe_budget_total']} "
                   f"t={elapsed:.1f}s")
 
-    # 聚合
     agg = aggregate_episodes(all_eps)
     write_pilot_table(agg, summary_path)
     print(f"[{now_jst()}] anchor_1 smoke done. summary -> {summary_path}")
-    # 错误率
     n_errors = 0
     if err_path.exists():
         n_errors = sum(1 for _ in open(err_path, encoding="utf-8"))

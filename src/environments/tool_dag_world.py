@@ -1,13 +1,3 @@
-"""ToolDAGWorld: 工具依赖图世界。
-
-Gold state:
-- tools, variables (t_i 产生 v_i)
-- tool_inputs (t_i 需要的 v_j list)
-- available_variables (已产生的 set)
-- target_variable (终极目标)
-
-任务: call_tool(t_i) 按依赖序产生 target_variable。
-"""
 from __future__ import annotations
 
 import random
@@ -61,8 +51,8 @@ class ToolDAGWorld(Environment):
             "variables": variables,
             "tool_inputs": tool_inputs,
             "tool_output_var": {t: v for t, v in zip(tools, variables)},
-            "available_variables": [],   # 排序后的 list, 便于 hash 比对
-            "tool_outputs": {},           # var -> int value
+            "available_variables": [],
+            "tool_outputs": {},
             "completed_tools": [],
             "target_variable": variables[-1],
         }
@@ -207,7 +197,6 @@ class ToolDAGWorld(Environment):
 
     def get_gold_state(self) -> Dict[str, Any]:
         g = dict(self._gold)
-        # tool_inputs / tool_output_var 是结构信息, 保留
         return g
 
     def score_belief_state(self, belief: Dict[str, Any]) -> float:
