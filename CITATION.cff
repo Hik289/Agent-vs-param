@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: If you use this repository, please cite it using the metadata below.
+title: 'Agentic vs. Parametric World Models: Hybrid Planning for Reliable Language
+  Agents'
+type: software
+authors:
+- given-names: Xinyuan
+  family-names: Song
+- given-names: Zekun
+  family-names: Cai
+repository-code: https://github.com/Hik289/Agent-vs-param
