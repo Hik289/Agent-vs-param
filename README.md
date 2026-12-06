@@ -139,7 +139,7 @@ the project.
 | Metrics | `src/metrics/` | Belief, task-success, drift, and aggregate scoring. |
 | Scripts | `src/scripts/` | Smoke tests, anchor checks, main experiment runner, and diagnostics. |
 | Registry | `cells_registry.csv` | Experiment cells for environments, methods, stress settings, and seeds. |
-| Figures | `figures/` | Paper figures: the main figure `fig1_hybridwm_overview.pdf` and its vector SVG shown in this README. |
+| Figures | `figures/` | Paper figures, including the vector main figure `fig1_hybridwm_overview.svg`. |
 | Examples | `examples/` | Shell entry points for smoke and reproduction runs. |
 
 ---
@@ -223,7 +223,6 @@ Agent-vs-param/
 |-- config.yaml
 |-- cells_registry.csv
 |-- figures/
-|   |-- fig1_hybridwm_overview.pdf
 |   `-- fig1_hybridwm_overview.svg
 |-- examples/
 |   |-- smoke_test.sh
