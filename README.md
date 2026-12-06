@@ -68,10 +68,8 @@ In the current manuscript:
 The figure below is the main figure of the paper (Figure 1).
 
 <p align="center">
-  <img src="figures/fig1_hybridwm_overview.png" alt="Overview of Hybrid World-Model Planning (Hybrid-WM): skeleton construction, Hybrid-WM planning, and hallucination propagation" width="92%">
+  <img src="figures/fig1_hybridwm_overview.svg" alt="Overview of Hybrid World-Model Planning (Hybrid-WM): skeleton construction, Hybrid-WM planning, and hallucination propagation" width="92%">
 </p>
-
-PDF version: [`figures/fig1_hybridwm_overview.pdf`](figures/fig1_hybridwm_overview.pdf)
 
 Panel (a) builds a compact planning skeleton from the parametric world model's
 per-action predictions, and panel (b) is the closed planning loop with the
@@ -141,7 +139,7 @@ the project.
 | Metrics | `src/metrics/` | Belief, task-success, drift, and aggregate scoring. |
 | Scripts | `src/scripts/` | Smoke tests, anchor checks, main experiment runner, and diagnostics. |
 | Registry | `cells_registry.csv` | Experiment cells for environments, methods, stress settings, and seeds. |
-| Figures | `figures/` | Paper figures, including the main figure `fig1_hybridwm_overview.pdf`. |
+| Figures | `figures/` | Paper figures: the main figure `fig1_hybridwm_overview.pdf` and its vector SVG shown in this README. |
 | Examples | `examples/` | Shell entry points for smoke and reproduction runs. |
 
 ---
@@ -226,7 +224,7 @@ Agent-vs-param/
 |-- cells_registry.csv
 |-- figures/
 |   |-- fig1_hybridwm_overview.pdf
-|   `-- fig1_hybridwm_overview.png
+|   `-- fig1_hybridwm_overview.svg
 |-- examples/
 |   |-- smoke_test.sh
 |   `-- reproduce_main.sh

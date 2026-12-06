@@ -32,7 +32,7 @@ Main tracked entry points for paper-scale or benchmark-scale runs:
 ## Figure Assets
 
 - `figures/fig1_hybridwm_overview.pdf`
-- `figures/fig1_hybridwm_overview.png`
+- `figures/fig1_hybridwm_overview.svg`
 
 ## Data And Outputs
 
