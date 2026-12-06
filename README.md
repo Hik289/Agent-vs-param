@@ -1,8 +1,8 @@
+<div align="center">
+
 <h1 align="center">Agent vs. Parametric World Models</h1>
 
-<p align="center">
-  <strong>Hybrid Planning for Reliable Language Agents</strong>
-</p>
+<h3 align="center">Hybrid Planning for Reliable Language Agents</h3>
 
 <p align="center">
   <strong>Anonymous Authors</strong>
@@ -19,19 +19,28 @@
   and parametric world models fail, complement each other, and can be combined.
 </p>
 
----
+<p align="center">
+  <a href="#-overview"><b>Overview</b></a> &nbsp;·&nbsp;
+  <a href="#-main-intuition"><b>Main Intuition</b></a> &nbsp;·&nbsp;
+  <a href="#-method-summary"><b>Method Summary</b></a> &nbsp;·&nbsp;
+  <a href="#-quick-start"><b>Quick Start</b></a> &nbsp;·&nbsp;
+  <a href="#-reproducing-experiment-grids"><b>Reproducing Experiment Grids</b></a> &nbsp;·&nbsp;
+  <a href="#-citation"><b>Citation</b></a>
+</p>
 
-## At A Glance
+</div>
+
+## 📌 At A Glance
 
 | Artifact review question | Entry point |
-| --- | --- |
-| Research question | When should an agent rely on an explicit agentic world model rather than a parametric prior during planning? |
-| Core method | The repository evaluates hybrid planning regimes that separate task success from world-model faithfulness. |
-| Included artifacts | Synthetic tasks, probing policies, oracle checks, rollout metrics, and scripts for reproducing the experiment grids. |
-| Fast validation | `bash examples/smoke_test.sh` |
-| Paper-scale reproduction | `bash examples/reproduce_main.sh` for the registered experiment grid. |
+| :-- | :-- |
+| **Research question** | When should an agent rely on an explicit agentic world model rather than a parametric prior during planning? |
+| **Core method** | The repository evaluates hybrid planning regimes that separate task success from world-model faithfulness. |
+| **Included artifacts** | Synthetic tasks, probing policies, oracle checks, rollout metrics, and scripts for reproducing the experiment grids. |
+| **Fast validation** | `bash examples/smoke_test.sh` |
+| **Paper-scale reproduction** | `bash examples/reproduce_main.sh` for the registered experiment grid. |
 
-## Overview
+## 📖 Overview
 
 Language agents do more than choose actions. During planning, they also write
 implicit predictions of how the world will change. These imagined state updates
@@ -54,16 +63,14 @@ revision only when they disagree.
 In the current manuscript:
 
 | Result | Reported value |
-|--------|----------------|
+| :-- | :-: |
 | Live GPT-4o-mini hallucinated-state rate | `0.176 -> 0.035` |
 | Simulator success, Agent-Replan to Hybrid-WM | `0.668 -> 0.838` |
 | Long-horizon success, `H > 10` | `0.471 -> 0.758` |
 | Hallucinated-state rate, main simulator | `0.205 -> 0.079` |
 | Mean propagation depth | `2.45 -> 1.51` |
 
----
-
-## Main Intuition
+## 💡 Main Intuition
 
 The figure below is the main figure of the paper (Figure 1).
 
@@ -80,12 +87,10 @@ Hybrid-WM detects the mismatch between the agent's imagined state delta and the
 parametric backbone's predicted delta, then asks for a targeted correction
 before the hallucination propagates.
 
----
-
-## Method Summary
+## 🧩 Method Summary
 
 | Regime | Role in the paper |
-|--------|-------------------|
+| :-- | :-- |
 | **Agent world model** | The LLM reasons over goals and writes imagined state deltas. It is semantically strong but can hallucinate state changes. |
 | **Parametric world model** | A trained transition predictor estimates action validity, next-state deltas, risk, and value. It is auditable but weaker as a standalone planner. |
 | **Hybrid-Full** | Provides the LLM with a parametric skeleton for action selection. |
@@ -103,14 +108,12 @@ Hybrid-WM has four phases:
 4. **Targeted revision and risk gating:** only low-consistency or high-risk
    steps receive a correction message.
 
----
-
-## Metrics
+## 📏 Metrics
 
 The paper separates final task success from world-model faithfulness.
 
 | Metric | Meaning |
-|--------|---------|
+| :-: | :-- |
 | `SR` | task success rate |
 | `SR-long` | success on long-horizon tasks |
 | `IAR` | invalid-action rate |
@@ -123,16 +126,14 @@ The paper separates final task success from world-model faithfulness.
 This distinction matters because an agent can complete some short tasks while
 still writing false state transitions that hurt longer rollouts.
 
----
-
-## Repository Structure
+## 📁 Repository Structure
 
 This public snapshot contains the graph-world evaluation harness, LLM agent
 runner, baseline policies, scoring utilities, and reproduction scripts used by
 the project.
 
 | Component | Location | Purpose |
-|-----------|----------|---------|
+| :-- | :-- | :-- |
 | Environments | `src/environments/` | Object-state, graph-navigation, and tool-DAG worlds. |
 | Agents | `src/agents/` | LLM prompts, parsing, and API wrappers. |
 | Methods | `src/methods/` | Planning, probing, and oracle-style baselines used by the harness. |
@@ -142,9 +143,7 @@ the project.
 | Figures | `figures/` | Paper figures, including the vector main figure `fig1_hybridwm_overview.svg`. |
 | Examples | `examples/` | Shell entry points for smoke and reproduction runs. |
 
----
-
-## Installation
+## 💻 Installation
 
 ```bash
 git clone git@github.com:Hik289/Agent-vs-param.git
@@ -160,9 +159,7 @@ export ANTHROPIC_API_KEY=...        # optional, for Anthropic/Judge variants
 
 The default model in `config.yaml` is `gpt-4o-mini`.
 
----
-
-## Quick Start
+## 🚀 Quick Start
 
 Run a small end-to-end smoke test:
 
@@ -188,9 +185,7 @@ python src/scripts/anchor_3_determinism.py
 python src/scripts/anchor_4_oracle_self_check.py
 ```
 
----
-
-## Reproducing Experiment Grids
+## 🧪 Reproducing Experiment Grids
 
 The included registry defines environment, stress, method, and seed grids:
 
@@ -211,9 +206,7 @@ bash examples/reproduce_main.sh
 Outputs are written under `experiments/` and `logs/`. API-backed runs may incur
 LLM cost depending on the selected model, registry layer, and rate limits.
 
----
-
-## Directory Tree
+## 🌳 Directory Tree
 
 ```text
 Agent-vs-param/
@@ -237,20 +230,18 @@ Agent-vs-param/
     `-- utils/
 ```
 
----
-
-## Artifact Notes
+## 📦 Artifact Notes
 
 Reproduction notes are in [docs/ARTIFACT.md](docs/ARTIFACT.md): environment files, smoke checks, data boundaries, and paper-scale entry points.
 
-## Reproducibility Notes
+## 🔁 Reproducibility Notes
 
 - **Release.** Source code, configuration files, and runnable entry points are tracked here.
 - **Runs.** Start with the smoke or quick-start commands before full grids; record commit hash, Python version, model/backend identifiers, seeds, and command-line arguments.
 - **Data.** Large datasets, benchmark downloads, generated outputs, and API keys are not tracked. Use the data/configuration notes above to recreate or point to local copies.
 - **Reporting.** Keep raw run folders fixed for paper-scale runs and regenerate tables or figures from logged artifacts with the listed scripts.
 
-## Citation
+## 📝 Citation
 
 If you use this code or figure, please cite:
 
@@ -266,7 +257,7 @@ If you use this code or figure, please cite:
 }
 ```
 
-## License
+## 📜 License
 
 Released under the [MIT License](LICENSE). Third-party models, APIs, and
 benchmarks used by the experiments are governed by their own licenses and terms.
