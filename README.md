@@ -65,19 +65,22 @@ In the current manuscript:
 
 ## Main Intuition
 
-The figure below is included in the paper as `fig_intuition_gemini.pdf`.
+The figure below is the main figure of the paper (Figure 1).
 
 <p align="center">
-  <img src="figures/fig_intuition_gemini.png" alt="Hybrid-WM intuition figure" width="92%">
+  <img src="figures/fig1_hybridwm_overview.png" alt="Overview of Hybrid World-Model Planning (Hybrid-WM): skeleton construction, Hybrid-WM planning, and hallucination propagation" width="92%">
 </p>
 
-PDF version: [`figures/fig_intuition_gemini.pdf`](figures/fig_intuition_gemini.pdf)
+PDF version: [`figures/fig1_hybridwm_overview.pdf`](figures/fig1_hybridwm_overview.pdf)
 
-The example shows the central mechanism: an agent-only world model can mark a
-node complete even when the environment leaves it pending. That false state atom
-then causes invalid downstream actions. Hybrid-WM detects the mismatch between
-the agent's imagined state delta and the parametric backbone's predicted delta,
-then asks for a targeted correction before the hallucination propagates.
+Panel (a) builds a compact planning skeleton from the parametric world model's
+per-action predictions, and panel (b) is the closed planning loop with the
+consistency check and the risk gate. Panel (c) shows the central mechanism: an
+agent-only world model can mark a node complete even when the environment leaves
+it pending. That false state atom then causes invalid downstream actions.
+Hybrid-WM detects the mismatch between the agent's imagined state delta and the
+parametric backbone's predicted delta, then asks for a targeted correction
+before the hallucination propagates.
 
 ---
 
@@ -138,7 +141,7 @@ the project.
 | Metrics | `src/metrics/` | Belief, task-success, drift, and aggregate scoring. |
 | Scripts | `src/scripts/` | Smoke tests, anchor checks, main experiment runner, and diagnostics. |
 | Registry | `cells_registry.csv` | Experiment cells for environments, methods, stress settings, and seeds. |
-| Figures | `figures/` | Paper figures, including `fig_intuition_gemini.pdf`. |
+| Figures | `figures/` | Paper figures, including the main figure `fig1_hybridwm_overview.pdf`. |
 | Examples | `examples/` | Shell entry points for smoke and reproduction runs. |
 
 ---
@@ -222,8 +225,8 @@ Agent-vs-param/
 |-- config.yaml
 |-- cells_registry.csv
 |-- figures/
-|   |-- fig_intuition_gemini.pdf
-|   `-- fig_intuition_gemini.png
+|   |-- fig1_hybridwm_overview.pdf
+|   `-- fig1_hybridwm_overview.png
 |-- examples/
 |   |-- smoke_test.sh
 |   `-- reproduce_main.sh

@@ -31,8 +31,8 @@ Main tracked entry points for paper-scale or benchmark-scale runs:
 
 ## Figure Assets
 
-- `figures/fig_intuition_gemini.pdf`
-- `figures/fig_intuition_gemini.png`
+- `figures/fig1_hybridwm_overview.pdf`
+- `figures/fig1_hybridwm_overview.png`
 
 ## Data And Outputs
 
